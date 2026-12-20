@@ -1,0 +1,19 @@
+FRN Physical AI Competition policy (Nebius x Positronic Physical AI Competition, team FRN)
+Copyright 2026 Forenly AI
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository contains glue code, training configurations, image-build recipes and analysis
+scripts written by team FRN. It does not contain model weights or datasets. It uses, but does not
+redistribute, the following third-party projects, each under its own licence:
+
+- openpi (Physical Intelligence), Apache-2.0 - https://github.com/Physical-Intelligence/openpi
+  pi0.5 DROID base weights are distributed by their owners under their own terms.
+- positronic (Positronic Robotics), Apache-2.0 - https://github.com/Positronic-Robotics/positronic
+  policy/ikili/fixtures/offboard_server_fcec6e5.py is a copy of positronic/offboard/server.py at
+  commit fcec6e5 (one import made absolute), kept as a test fixture; Apache-2.0, copyright its authors.
+- MolmoBot / MolmoBot-Pi0 (Allen Institute for AI), Apache-2.0 code - https://github.com/allenai/MolmoBot
+  The allenai/MolmoBot-Pi0-DROID checkpoint is published under the Gemma licence; it is downloaded
+  by its users from Hugging Face and is not included here.
+- MolmoSpaces and MolmoBot-Data (Allen Institute for AI) - see upstream for licence terms; only the
+  commercially licensed episode subset (commercial_episodes.parquet) was used for training.
