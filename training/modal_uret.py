@@ -173,7 +173,7 @@ HARD_URET = [("FrankaPickHardBench", "procthor-objaverse", 4), ("FrankaPickHardB
              ("FrankaPickandPlaceNextToHardBench", "procthor-objaverse", 3)]
 
 
-# 02.12 15:05 bahadirciloglu stopped at its spend limit after the 9 pick shards (241 episodes). The rest goes to
+# 02.12 15:05 the first Modal account stopped at its spend limit after the 9 pick shards (241 episodes). The rest goes to
 # another account; fewer shards.
 HARD_KALAN = [("FrankaPickandPlaceHardBench", "procthor-objaverse", 3),
               ("FrankaPickandPlaceHardBench", "holodeck-objaverse", 1),

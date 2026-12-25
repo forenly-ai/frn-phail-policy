@@ -23,9 +23,10 @@ reg = modal.Secret.from_dict({
 })
 TAG = os.environ.get("IKILI_TAG", "blend-e10e9-a04-b02")
 USER = os.environ.get("DOCKERHUB_USER", "")
+NS = os.environ.get("DOCKERHUB_NS") or USER  # registry namespace; defaults to your own account
 app = modal.App("kapi-ikili")
 
-b_image = modal.Image.from_registry(f"docker.io/{USER}/frn-policy:{TAG}", secret=reg, add_python="3.11").entrypoint([])
+b_image = modal.Image.from_registry(f"docker.io/{NS}/frn-policy:{TAG}", secret=reg, add_python="3.11").entrypoint([])
 
 
 @app.function(image=b_image, cpu=2, memory=4096, timeout=1800)
@@ -87,7 +88,7 @@ crane_image = (
     .run_commands("curl -sL https://github.com/google/go-containerregistry/releases/download/v0.20.2/"
                   "go-containerregistry_Linux_x86_64.tar.gz | tar -xz -C /usr/local/bin crane")
 )
-dh = modal.Secret.from_dict({"DH_U": USER, "DH_P": os.environ.get("DOCKERHUB_TOKEN_RW", "")})
+dh = modal.Secret.from_dict({"DH_U": USER, "DH_NS": NS, "DH_P": os.environ.get("DOCKERHUB_TOKEN_RW", "")})
 
 
 @app.function(image=crane_image, cpu=4, memory=8192, timeout=3600, secrets=[dh])
@@ -98,7 +99,7 @@ def boyut(tag: str):
 
     subprocess.run(["crane", "auth", "login", "index.docker.io", "-u", os.environ["DH_U"], "--password-stdin"],
                    input=os.environ["DH_P"], text=True, capture_output=True, check=True)
-    ref = f"docker.io/{os.environ['DH_U']}/frn-policy:{tag}"
+    ref = f"docker.io/{os.environ['DH_NS']}/frn-policy:{tag}"
     script = (f"crane export {ref} - | tar -tv 2>/dev/null | "
               "awk '{s+=$3; split($6,p,\"/\"); k=p[1]\"/\"p[2]\"/\"p[3]; d[k]+=$3} END {print \"TOTAL\", s; "
               "for (k in d) if (d[k]>3e8) print k, d[k]}' | sort -k2 -n")
@@ -112,7 +113,7 @@ def ayar(tag: str):
 
     subprocess.run(["crane", "auth", "login", "index.docker.io", "-u", os.environ["DH_U"], "--password-stdin"],
                    input=os.environ["DH_P"], text=True, capture_output=True, check=True)
-    ref = f"docker.io/{os.environ['DH_U']}/frn-policy:{tag}"
+    ref = f"docker.io/{os.environ['DH_NS']}/frn-policy:{tag}"
     return subprocess.run(["crane", "config", ref], capture_output=True, text=True).stdout
 
 
@@ -154,7 +155,7 @@ MOLMOBOT = "be82891b50437fb081589fe3be353567241053da"
 HERE = os.path.dirname(os.path.abspath(__file__))
 kur_image = (
     b_image.run_commands("/usr/local/bin/python -m pip install -q uv==0.9.5 huggingface_hub==0.35.3")
-    .add_local_dir(os.path.join(HERE, "ikili"), "/src/ikili")
+    .add_local_dir(os.path.join(HERE, "..", "policy", "ikili"), "/src/ikili")
 )
 
 PRUNE = r'''
@@ -308,7 +309,7 @@ def kutula(name: str, base_tag: str, tag: str):
         return p.stdout.strip()
 
     sh("crane", "auth", "login", "index.docker.io", "-u", user, "--password-stdin", inp=pw)
-    ref = f"docker.io/{os.environ.get('DOCKERHUB_NS', 'forenlyai')}/frn-policy"
+    ref = f"docker.io/{os.environ['DH_NS']}/frn-policy"
     base = f"{ref}@{sh('crane', 'digest', f'{ref}:{base_tag}')}"
     ara = f"{ref}:{tag}-ara"
     # 02.12: the first run appended the layer and then failed at mutate; do not upload 13,7 GB twice
@@ -324,7 +325,7 @@ def kutula(name: str, base_tag: str, tag: str):
         "https://hub.docker.com/v2/users/login", data=json.dumps({"username": user, "password": pw}).encode(),
         headers={"Content-Type": "application/json"})).read())["token"]
     info = json.loads(urllib.request.urlopen(urllib.request.Request(
-        f"https://hub.docker.com/v2/repositories/{user}/frn-policy/", headers={"Authorization": f"JWT {tok}"})).read())
+        f"https://hub.docker.com/v2/repositories/{os.environ['DH_NS']}/frn-policy/", headers={"Authorization": f"JWT {tok}"})).read())
     return json.dumps({"image": f"{ref}@{digest}", "base": base, "layers": len(man["layers"]),
                        "compressed_gb": round(sum(x["size"] for x in man["layers"]) / 1e9, 1),
                        "entrypoint": cfg.get("Entrypoint"), "private": info.get("is_private")}, indent=1)

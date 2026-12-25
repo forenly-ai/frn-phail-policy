@@ -35,6 +35,7 @@ app = modal.App("kapi-kutu", image=image)
 vol = modal.Volume.from_name("kapi-e8")
 secret = modal.Secret.from_dict({
     "DH_U": os.environ.get("DOCKERHUB_USER", ""),
+    "DH_NS": os.environ.get("DOCKERHUB_NS") or os.environ.get("DOCKERHUB_USER", ""),  # defaults to your own account
     "DH_P": os.environ.get("DOCKERHUB_TOKEN_RW", ""),
 })
 
@@ -60,7 +61,7 @@ def kutula(src: str, tag: str):
         return p.stdout.strip()
 
     sh("crane", "auth", "login", "index.docker.io", "-u", user, "--password-stdin", secret_arg=pw)
-    ref = f"docker.io/{os.environ.get('DOCKERHUB_NS', 'forenlyai')}/{REPO}"  # 04.12: org forenlyai only; user = login
+    ref = f"docker.io/{os.environ['DH_NS']}/{REPO}"
     ara = f"{ref}:{tag}-ara"
     sh("crane", "append", "-b", BASE, "-f", layer, "-t", ara)
     sh("crane", "mutate", ara, "--env", f"CHECKPOINTS_DIR={CKPT_DIR}", "-t", f"{ref}:{tag}")
@@ -74,7 +75,7 @@ def kutula(src: str, tag: str):
         "https://hub.docker.com/v2/users/login", data=json.dumps({"username": user, "password": pw}).encode(),
         headers={"Content-Type": "application/json"})).read())["token"]
     info = json.loads(urllib.request.urlopen(urllib.request.Request(
-        f"https://hub.docker.com/v2/repositories/{os.environ.get('DOCKERHUB_NS', 'forenlyai')}/{REPO}/", headers={"Authorization": f"JWT {tok}"})).read())
+        f"https://hub.docker.com/v2/repositories/{os.environ['DH_NS']}/{REPO}/", headers={"Authorization": f"JWT {tok}"})).read())
     return json.dumps({"image": f"{ref}@{digest}", "top_layer": top, "layers": len(man["layers"]),
                        "env_ckpt": [e for e in env if e.startswith("CHECKPOINTS_DIR")],
                        "private": info.get("is_private")})
@@ -91,7 +92,7 @@ def karsilastir(a: str, b: str):
                    input=pw, text=True, capture_output=True, check=True)
     out = {}
     for t in (a, b):
-        r = f"docker.io/{os.environ.get('DOCKERHUB_NS', 'forenlyai')}/{REPO}:{t}"
+        r = f"docker.io/{os.environ['DH_NS']}/{REPO}:{t}"
         m = json.loads(subprocess.run(["crane", "manifest", r], capture_output=True, text=True, check=True).stdout)
         c = json.loads(subprocess.run(["crane", "config", r], capture_output=True, text=True, check=True).stdout)
         out[t] = {"digest": subprocess.run(["crane", "digest", r], capture_output=True, text=True).stdout.strip(),
