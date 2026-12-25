@@ -80,8 +80,15 @@ on `competition.sim_stage_2_v5`; the same image scored 0.5559 and 0.4837 in two 
 **What we checked (25 December 2026, CPU only).** All 38 files download without credentials and match their published
 hashes. All 51 arrays (3,353,433,872 parameters) are finite, have the same names and shapes as `pi05_droid_jointpos`, and
 cast to bf16 without overflow. The frozen image-encoder arrays we compared equal the base model's exactly. `build/v2p.sh`
-was run against a local registry with a stand-in base image. The Modal steps (2 and 3) were corrected for paths and
-registry namespace on the same day and have **not** been rerun end to end since.
+was run against a local registry with a stand-in base image.
+
+**Rebuild check (25 December 2026).** We then ran steps 2–4 end to end from the published weights, using separate image
+tags. The only change to step 1 was that the checkpoint was downloaded directly on Modal instead of through a local
+machine. The rebuilt image has the same configuration and number of layers (53) as the submitted v2p. The router tests
+(T1–T4, below) passed in three out of three runs on 8 CPU cores, with a T3 maximum of 129–131 ms against the 150 ms
+bound. On one L40S GPU, model B opened its port in 44 s, answered a single client in about 86 ms, and answered 60 of 60
+requests from 12 concurrent sessions (p95 988 ms). MolmoBot inference was **not** run on a GPU in this check, and the
+rebuilt image was not scored on the competition benchmark.
 
 The weights are a Gemma Model Derivative: use and redistribution follow the Gemma Terms of Use and its Prohibited Use
 Policy. MolmoBot-Pi0-DROID is not redistributed; get it from [allenai/MolmoBot-Pi0-DROID](https://huggingface.co/allenai/MolmoBot-Pi0-DROID).
