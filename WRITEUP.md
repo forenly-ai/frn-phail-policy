@@ -166,8 +166,11 @@ base image `positro/pi05-droid`. We verified that the router files in this repos
 submitted image (`/frn/molmobot_ws.py` byte-identical; `/frn/frn_ikili_par.py` identical except one docstring
 paragraph).
 
-Artifacts that are **not public** at the time of writing: our generated datasets, the E9/E10/B checkpoints and the
-`forenlyai/frn-policy` images (private registry repository). The base weights (`pi05_droid_jointpos`,
+**Update (21 December 2026):** the model B checkpoint, the exact weights packed into v2p, is public at
+[`ForenlyAI/frn-phail-policy`](https://huggingface.co/ForenlyAI/frn-phail-policy) under the Gemma Terms of Use, with a
+model card and the steps to rebuild v2p from it (README, "Reproduce v2p from the published weights"). Still **not
+public**: our generated datasets, the intermediate E9/E10 checkpoints and the `forenlyai/frn-policy` images (private
+registry repository). The base weights (`pi05_droid_jointpos`,
 `positro/pi05-droid`), MolmoBot-Pi0-DROID and MolmoBot-Data are public from their upstream owners. Steps 5–8 push to
 a container registry and need its credentials, which the scripts read from the environment (never printed).
 

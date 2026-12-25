@@ -18,9 +18,10 @@ reg = modal.Secret.from_dict({
     "REGISTRY_PASSWORD": os.environ.get("DOCKERHUB_TOKEN_RW", ""),
 })
 USER = os.environ.get("DOCKERHUB_USER", "")
+NS = os.environ.get("DOCKERHUB_NS") or USER  # registry namespace; defaults to your own account
 KUTU = os.environ.get("IKILI_KUTU", "ikili-b-mb-v1")
 app = modal.App("kapi-ikili-olc")
-image = modal.Image.from_registry(f"docker.io/{USER}/frn-policy:{KUTU}", secret=reg, add_python="3.11").entrypoint([])
+image = modal.Image.from_registry(f"docker.io/{NS}/frn-policy:{KUTU}", secret=reg, add_python="3.11").entrypoint([])
 
 OLC = r'''
 import os, pickle, time, json, pathlib, dataclasses, subprocess
@@ -93,9 +94,9 @@ crane_image = (
     modal.Image.debian_slim(python_version="3.11").apt_install("curl", "ca-certificates")
     .run_commands("curl -sL https://github.com/google/go-containerregistry/releases/download/v0.20.2/"
                   "go-containerregistry_Linux_x86_64.tar.gz | tar -xz -C /usr/local/bin crane")
-    .add_local_file(os.path.join(HERE, "ikili", "molmobot_ws.py"), "/src/molmobot_ws.py")
+    .add_local_file(os.path.join(HERE, "..", "policy", "ikili", "molmobot_ws.py"), "/src/molmobot_ws.py")
 )
-dh = modal.Secret.from_dict({"DH_U": USER, "DH_P": os.environ.get("DOCKERHUB_TOKEN_RW", "")})
+dh = modal.Secret.from_dict({"DH_U": USER, "DH_NS": NS, "DH_P": os.environ.get("DOCKERHUB_TOKEN_RW", "")})
 
 
 @app.function(image=image, cpu=2, memory=4096, timeout=600)
@@ -125,7 +126,7 @@ def ince(base_tag: str = "ikili-b-mb-v1", tag: str = "ikili-b-mb-v2") -> str:
     with tarfile.open("/tmp/ince.tar", "w") as t:
         t.add("/src/molmobot_ws.py", arcname="frn/molmobot_ws.py")
     sh("crane", "auth", "login", "index.docker.io", "-u", user, "--password-stdin", inp=pw)
-    ref = f"docker.io/{os.environ.get('DOCKERHUB_NS', 'forenlyai')}/frn-policy"
+    ref = f"docker.io/{os.environ['DH_NS']}/frn-policy"
     base = f"{ref}@{sh('crane', 'digest', f'{ref}:{base_tag}')}"
     sh("crane", "append", "-b", base, "-f", "/tmp/ince.tar", "-t", f"{ref}:{tag}")
     digest = sh("crane", "digest", f"{ref}:{tag}")
@@ -135,7 +136,7 @@ def ince(base_tag: str = "ikili-b-mb-v1", tag: str = "ikili-b-mb-v2") -> str:
         "https://hub.docker.com/v2/users/login", data=json.dumps({"username": user, "password": pw}).encode(),
         headers={"Content-Type": "application/json"})).read())["token"]
     info = json.loads(urllib.request.urlopen(urllib.request.Request(
-        f"https://hub.docker.com/v2/repositories/{user}/frn-policy/", headers={"Authorization": f"JWT {tok}"})).read())
+        f"https://hub.docker.com/v2/repositories/{os.environ['DH_NS']}/frn-policy/", headers={"Authorization": f"JWT {tok}"})).read())
     return json.dumps({"image": f"{ref}@{digest}", "base": base, "layers": len(man["layers"]),
                        "compressed_gb": round(sum(x["size"] for x in man["layers"]) / 1e9, 1),
                        "entrypoint": cfg.get("Entrypoint"), "private": info.get("is_private")}, indent=1)

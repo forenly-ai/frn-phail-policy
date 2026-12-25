@@ -20,7 +20,8 @@ mkdir -p "$work/frn"
 cp "$here/policy/ikili/frn_ikili_par.py" "$work/frn/frn_ikili_par.py"
 tar -C "$work" --owner=0 --group=0 -czf "$work/layer.tgz" frn
 crane append -b "$BASE" -f "$work/layer.tgz" -t "$DEST.tmp"
+# crane reads --entrypoint as CSV: the field with quotes is quoted and its quotes are doubled.
 crane mutate "$DEST.tmp" -t "$DEST" \
   --env FRN_PAR=1 \
-  --entrypoint '/bin/sh,-c,exec /positronic/.venv/bin/python /frn/frn_ikili_par.py droid_jointpos --model.checkpoints_dir="$CHECKPOINTS_DIR" "$@",--'
+  --entrypoint '/bin/sh,-c,"exec /positronic/.venv/bin/python /frn/frn_ikili_par.py droid_jointpos --model.checkpoints_dir=""$CHECKPOINTS_DIR"" ""$@""",--'
 crane digest "$DEST"
